@@ -39,7 +39,7 @@ const products = {
         category: "Productivity",
         title: "Weekly Productivity Planner",
         description: "Plan your weekly activities, organize your tasks and keep track of your goals.",
-        price: "To be announced",
+        price: "₦1,000",
         art: "weekly",
         label: "PRODUCTIVITY",
         heading: "MAKE IT HAPPEN"
