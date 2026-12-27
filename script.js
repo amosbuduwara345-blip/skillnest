@@ -1,21 +1,31 @@
+
+// ========================================
+// SKILLNEST - MAIN JAVASCRIPT
+// ========================================
+
+
 // MOBILE NAVIGATION
 
 const menuToggle = document.getElementById("menuToggle");
 const navLinks = document.getElementById("navLinks");
 
-menuToggle.addEventListener("click", function () {
+if (menuToggle && navLinks) {
 
-    const isOpen = navLinks.classList.toggle("show");
+    menuToggle.addEventListener("click", function () {
 
-    menuToggle.setAttribute("aria-expanded", isOpen);
-    menuToggle.setAttribute(
-        "aria-label",
-        isOpen ? "Close navigation menu" : "Open navigation menu"
-    );
+        const isOpen = navLinks.classList.toggle("show");
 
-    menuToggle.textContent = isOpen ? "✕" : "☰";
+        menuToggle.setAttribute("aria-expanded", isOpen);
+        menuToggle.setAttribute(
+            "aria-label",
+            isOpen ? "Close navigation menu" : "Open navigation menu"
+        );
 
-});
+        menuToggle.textContent = isOpen ? "✕" : "☰";
+
+    });
+
+}
 
 
 // CLOSE MOBILE MENU AFTER CLICKING A LINK
@@ -23,6 +33,8 @@ menuToggle.addEventListener("click", function () {
 document.querySelectorAll(".nav-links a").forEach(link => {
 
     link.addEventListener("click", function () {
+
+        if (!navLinks || !menuToggle) return;
 
         navLinks.classList.remove("show");
 
@@ -36,7 +48,9 @@ document.querySelectorAll(".nav-links a").forEach(link => {
 });
 
 
-// PRODUCT FILTERING AND SEARCH
+// ========================================
+// PRODUCT SEARCH AND FILTERING
+// ========================================
 
 const searchInput = document.getElementById("productSearch");
 const searchButton = document.getElementById("searchButton");
@@ -49,6 +63,8 @@ let activeFilter = "all";
 
 
 function filterProducts() {
+
+    if (!searchInput) return;
 
     const searchTerm = searchInput.value.toLowerCase().trim();
 
@@ -79,8 +95,10 @@ function filterProducts() {
 
     });
 
-    noResults.style.display =
-        visibleProducts === 0 ? "block" : "none";
+    if (noResults) {
+        noResults.style.display =
+            visibleProducts === 0 ? "block" : "none";
+    }
 
 }
 
@@ -108,12 +126,16 @@ filterButtons.forEach(button => {
 
 // SEARCH BUTTON
 
-searchButton.addEventListener("click", filterProducts);
+if (searchButton && searchInput) {
+    searchButton.addEventListener("click", filterProducts);
+}
 
 
 // SEARCH WHILE TYPING
 
-searchInput.addEventListener("input", filterProducts);
+if (searchInput) {
+    searchInput.addEventListener("input", filterProducts);
+}
 
 
 // CATEGORY CARD SHORTCUTS
@@ -141,7 +163,207 @@ document.querySelectorAll(".category-card").forEach(card => {
 
 });
 
+
+// ========================================
+// SKILLNEST SHOPPING CART
+// ========================================
+
+const cartItemsContainer = document.getElementById("cartItems");
+const cartCount = document.getElementById("cartCount");
+const cartTotal = document.getElementById("cartTotal");
+const checkoutButton = document.getElementById("checkoutButton");
+
+const moneyFormat = new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    maximumFractionDigits: 0
+});
+
+
+// LOAD SAVED CART
+
+let cart = [];
+
+try {
+
+    cart = JSON.parse(localStorage.getItem("skillnestCart")) || [];
+
+    if (!Array.isArray(cart)) cart = [];
+
+} catch (error) {
+
+    cart = [];
+
+}
+
+
+// SAVE CART
+
+function saveCart() {
+
+    localStorage.setItem("skillnestCart", JSON.stringify(cart));
+
+}
+
+
+// ADD PRODUCT TO CART
+
+productCards.forEach(card => {
+
+    const productName = card.dataset.name;
+
+    const priceElement = card.querySelector(".product-bottom strong");
+    const productInfo = card.querySelector(".product-info");
+
+    if (!priceElement || !productInfo) return;
+
+    const productPrice = Number(
+        priceElement.textContent.replace(/[^\d]/g, "")
+    );
+
+    const addButton = document.createElement("button");
+
+    addButton.type = "button";
+    addButton.className = "add-to-cart";
+    addButton.textContent = "Add to Cart";
+
+    productInfo.appendChild(addButton);
+
+    addButton.addEventListener("click", function(event) {
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        const existingProduct = cart.find(
+            item => item.name === productName
+        );
+
+        if (existingProduct) {
+
+            existingProduct.quantity++;
+
+        } else {
+
+            cart.push({
+                name: productName,
+                price: productPrice,
+                quantity: 1
+            });
+
+        }
+
+        saveCart();
+        renderCart();
+
+        addButton.textContent = "Added!";
+
+        setTimeout(() => {
+            addButton.textContent = "Add to Cart";
+        }, 1000);
+
+    });
+
+});
+
+
+// DISPLAY CART
+
+function renderCart() {
+
+    if (!cartItemsContainer || !cartCount || !cartTotal) return;
+
+    cartItemsContainer.innerHTML = "";
+
+    let totalItems = 0;
+    let totalPrice = 0;
+
+    cart.forEach((item, index) => {
+
+        totalItems += item.quantity;
+        totalPrice += item.price * item.quantity;
+
+        const cartRow = document.createElement("div");
+        cartRow.className = "cart-item";
+
+        const name = document.createElement("span");
+        name.textContent = item.name;
+
+        const quantity = document.createElement("span");
+        quantity.textContent = "Qty: " + item.quantity;
+
+        const price = document.createElement("strong");
+        price.textContent = moneyFormat.format(
+            item.price * item.quantity
+        );
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.textContent = "Remove";
+
+        removeButton.addEventListener("click", function() {
+
+            cart.splice(index, 1);
+
+            saveCart();
+            renderCart();
+
+        });
+
+        cartRow.append(name, quantity, price, removeButton);
+
+        cartItemsContainer.appendChild(cartRow);
+
+    });
+
+
+    if (totalItems === 0) {
+
+        const emptyMessage = document.createElement("p");
+
+        emptyMessage.className = "empty-cart";
+        emptyMessage.textContent = "Your shopping cart is empty.";
+
+        cartItemsContainer.appendChild(emptyMessage);
+
+    }
+
+    cartCount.textContent =
+        totalItems + (totalItems === 1 ? " Item" : " Items");
+
+    cartTotal.textContent = moneyFormat.format(totalPrice);
+
+    if (checkoutButton) {
+        checkoutButton.disabled = totalItems === 0;
+    }
+
+}
+
+
+// CHECKOUT PLACEHOLDER
+
+if (checkoutButton) {
+
+    checkoutButton.addEventListener("click", function() {
+
+        if (cart.length === 0) return;
+
+        alert(
+            "Your SkillNest cart is ready. Checkout and secure payment setup are still pending."
+        );
+
+    });
+
+}
+
+
+// INITIALIZE CART
+
+renderCart();
+
+
+// ========================================
 // OPEN INDIVIDUAL PRODUCT PAGES
+// ========================================
 
 productCards.forEach(card => {
 
@@ -169,6 +391,8 @@ productCards.forEach(card => {
 
         if (event.key === "Enter" || event.key === " ") {
 
+            if (event.target !== card) return;
+
             event.preventDefault();
             openProduct();
 
@@ -177,4 +401,3 @@ productCards.forEach(card => {
     });
 
 });
-
